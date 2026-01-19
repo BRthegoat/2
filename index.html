@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skytespill</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #000;
+      color: #fff;
+      font-family: Arial, sans-serif;
+    }
+
+    #game {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      background: linear-gradient(#111, #000);
+      overflow: hidden;
+    }
+
+    .player {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      background: #0f0;
+      border-radius: 8px;
+    }
+
+    .bullet {
+      position: absolute;
+      width: 8px;
+      height: 20px;
+      background: #ff0;
+      border-radius: 4px;
+    }
+
+    .enemy {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      background: #f00;
+      border-radius: 8px;
+    }
+
+    #hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 18px;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+  <div id="game">
+    <div id="hud">Poeng: <span id="score">0</span></div>
+    <div id="player" class="player"></div>
+  </div>
+
+  <script>
+    const game = document.getElementById("game");
+    const player = document.getElementById("player");
+    const scoreDisplay = document.getElementById("score");
+
+    const gameWidth = window.innerWidth;
+    const gameHeight = window.innerHeight;
+
+    let score = 0;
+
+    // Spilleren
+    const playerObj = {
+      x: gameWidth / 2 - 20,
+      y: gameHeight - 80,
+      speed: 5,
+      width: 40,
+      height: 40,
+    };
+
+    player.style.left = playerObj.x + "px";
+    player.style.top = playerObj.y + "px";
+
+    // Input
+    const keys = {};
+    window.addEventListener("keydown", (e) => {
+      keys[e.key.toLowerCase()] = true;
+    });
+    window.addEventListener("keyup", (e) => {
+      keys[e.key.toLowerCase()] = false;
+    });
+
+    // Kuler
+    const bullets = [];
+
+    function shoot() {
+      const bullet = {
+        x: playerObj.x + 16,
+        y: playerObj.y - 20,
+        speed: 10,
+        width: 8,
+        height: 20,
+      };
+      bullets.push(bullet);
+
+      const bulletEl = document.createElement("div");
+      bulletEl.classList.add("bullet");
+      bulletEl.style.left = bullet.x + "px";
+      bulletEl.style.top = bullet.y + "px";
+      game.appendChild(bulletEl);
+
+      bullet.el = bulletEl;
+    }
+
+    // Fiender
+    const enemies = [];
+
+    function spawnEnemy() {
+      const enemy = {
+        x: Math.random() * (gameWidth - 40),
+        y: -40,
+        speed: 2 + Math.random() * 2,
+        width: 40,
+        height: 40,
+      };
+      enemies.push(enemy);
+
+      const enemyEl = document.createElement("div");
+      enemyEl.classList.add("enemy");
+      enemyEl.style.left = enemy.x + "px";
+      enemyEl.style.top = enemy.y + "px";
+      game.appendChild(enemyEl);
+
+      enemy.el = enemyEl;
+    }
+
+    function update() {
+      // Bevegelse
+      if (keys["arrowleft"] || keys["a"]) playerObj.x -= playerObj.speed;
+      if (keys["arrowright"] || keys["d"]) playerObj.x += playerObj.speed;
+      if (keys["arrowup"] || keys["w"]) playerObj.y -= playerObj.speed;
+      if (keys["arrowdown"] || keys["s"]) playerObj.y += playerObj.speed;
+
+      // Begrensning
+      playerObj.x = Math.max(0, Math.min(gameWidth - playerObj.width, playerObj.x));
+      playerObj.y = Math.max(0, Math.min(gameHeight - playerObj.height, playerObj.y));
+
+      player.style.left = playerObj.x + "px";
+      player.style.top = playerObj.y + "px";
+
+      // Skyting
+      if (keys[" "] || keys["space"]) {
+        if (!playerObj.canShoot) {
+          playerObj.canShoot = true;
+          shoot();
+          setTimeout(() => {
+            playerObj.canShoot = false;
+          }, 200);
+        }
+      }
+
+      // Oppdater kuler
+      bullets.forEach((b, index) => {
+        b.y -= b.speed;
+        if (b.y < -20) {
+          b.el.remove();
+          bullets.splice(index, 1);
+        } else {
+          b.el.style.top = b.y + "px";
+        }
+      });
+
+      // Oppdater fiender
+      enemies.forEach((e, eIndex) => {
+        e.y += e.speed;
+        if (e.y > gameHeight) {
+          e.el.remove();
+          enemies.splice(eIndex, 1);
+        } else {
+          e.el.style.top = e.y + "px";
+        }
+
+        // Kollisjon med spiller
+        if (
+          e.x < playerObj.x + playerObj.width &&
+          e.x + e.width > playerObj.x &&
+          e.y < playerObj.y + playerObj.height &&
+          e.y + e.height > playerObj.y
+        ) {
+          alert("Game Over! Poeng: " + score);
+          location.reload();
+        }
+
+        // Kollisjon med kuler
+        bullets.forEach((b, bIndex) => {
+          if (
+            b.x < e.x + e.width &&
+            b.x + b.width > e.x &&
+            b.y < e.y + e.height &&
+            b.y + b.height > e.y
+          ) {
+            e.el.remove();
+            enemies.splice(eIndex, 1);
+
+            b.el.remove();
+            bullets.splice(bIndex, 1);
+
+            score++;
+            scoreDisplay.textContent = score;
+          }
+        });
+      });
+
+      requestAnimationFrame(update);
+    }
+
+    // Spawn fiender
+    setInterval(spawnEnemy, 1000);
+
+    update();
+  </script>
+</body>
+</html>
